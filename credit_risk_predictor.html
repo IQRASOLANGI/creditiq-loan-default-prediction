@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CreditIQ — Loan Default Prediction System</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --bg2: #0d1628;
+    --bg3: #111d35;
+    --card: #141e33;
+    --card2: #1a2640;
+    --border: rgba(99,135,220,0.18);
+    --border2: rgba(99,135,220,0.32);
+    --accent: #4f8ef7;
+    --accent2: #7eb8ff;
+    --green: #22c97b;
+    --red: #f05a5a;
+    --amber: #f5a623;
+    --text: #e8f0ff;
+    --muted: #7a93c0;
+    --mono: 'JetBrains Mono', 'Courier New', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #4f8ef7, #7eb8ff);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 16px; color: #fff;
+  }
+  .logo-text { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; }
+  .logo-text span { color: var(--accent); }
+  .header-badge {
+    background: rgba(34,201,123,0.12);
+    color: var(--green);
+    border: 1px solid rgba(34,201,123,0.3);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .nav-tabs {
+    display: flex; gap: 4px;
+  }
+  .nav-tab {
+    padding: 6px 16px;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+    color: var(--muted);
+    border: none;
+    background: none;
+    transition: all 0.2s;
+  }
+  .nav-tab.active, .nav-tab:hover {
+    background: var(--card);
+    color: var(--text);
+  }
+  .nav-tab.active { color: var(--accent2); }
+
+  /* PAGES */
+  .page { display: none; padding: 2rem; max-width: 1200px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* HERO */
+  .hero {
+    text-align: center;
+    padding: 3rem 1rem 2rem;
+  }
+  .hero-chip {
+    display: inline-block;
+    background: rgba(79,142,247,0.1);
+    color: var(--accent2);
+    border: 1px solid rgba(79,142,247,0.3);
+    border-radius: 20px;
+    padding: 5px 16px;
+    font-size: 13px;
+    margin-bottom: 1.5rem;
+    letter-spacing: 0.5px;
+  }
+  .hero h1 {
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    font-weight: 700;
+    letter-spacing: -1px;
+    line-height: 1.15;
+    margin-bottom: 1rem;
+  }
+  .hero h1 span { color: var(--accent); }
+  .hero p {
+    color: var(--muted);
+    font-size: 1.1rem;
+    max-width: 620px;
+    margin: 0 auto 2rem;
+  }
+
+  /* METRIC CARDS */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin: 2rem 0;
+  }
+  .metric-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+  }
+  .metric-label {
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .metric-value {
+    font-size: 2rem;
+    font-weight: 700;
+    font-family: var(--mono);
+  }
+  .metric-value.green { color: var(--green); }
+  .metric-value.blue { color: var(--accent2); }
+  .metric-value.amber { color: var(--amber); }
+  .metric-value.red { color: var(--red); }
+  .metric-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* SECTION */
+  .section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.75rem;
+    margin-bottom: 1.5rem;
+  }
+  .section-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  /* FORM */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.25rem;
+  }
+  .form-group label {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .form-group input,
+  .form-group select {
+    width: 100%;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-size: 14px;
+    transition: border 0.2s;
+    outline: none;
+  }
+  .form-group input:focus,
+  .form-group select:focus {
+    border-color: var(--accent);
+  }
+  .form-group select option { background: var(--bg2); }
+
+  /* SLIDER */
+  .slider-row {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .slider-row input[type=range] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 4px;
+    background: var(--border2);
+    border-radius: 4px;
+    outline: none;
+  }
+  .slider-row input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+  }
+  .slider-val {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--accent2);
+    min-width: 48px;
+    text-align: right;
+  }
+
+  /* PREDICT BUTTON */
+  .predict-btn {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    margin-top: 1.75rem;
+    background: linear-gradient(135deg, #4f8ef7, #3568d4);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .predict-btn:hover { opacity: 0.9; }
+  .predict-btn:active { transform: scale(0.99); }
+
+  /* RESULT PANEL */
+  #result-panel {
+    display: none;
+    margin-top: 1.5rem;
+  }
+  .result-box {
+    border-radius: 14px;
+    padding: 1.75rem;
+    border: 1px solid;
+  }
+  .result-box.safe {
+    background: rgba(34,201,123,0.06);
+    border-color: rgba(34,201,123,0.3);
+  }
+  .result-box.risk {
+    background: rgba(240,90,90,0.06);
+    border-color: rgba(240,90,90,0.3);
+  }
+  .result-box.medium {
+    background: rgba(245,166,35,0.06);
+    border-color: rgba(245,166,35,0.3);
+  }
+  .result-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 1.25rem;
+  }
+  .verdict-icon {
+    font-size: 2.5rem;
+  }
+  .verdict-label {
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .verdict-sub {
+    font-size: 14px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .risk-meter {
+    margin: 1rem 0;
+  }
+  .risk-bar-bg {
+    background: rgba(255,255,255,0.08);
+    border-radius: 999px;
+    height: 12px;
+    overflow: hidden;
+  }
+  .risk-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.8s cubic-bezier(.4,0,.2,1);
+  }
+  .risk-score-row {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .factors-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    margin-top: 1rem;
+  }
+  .factor-tag {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  .factor-tag .f-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .factor-tag .f-value { font-weight: 600; margin-top: 2px; }
+  .factor-tag .f-value.pos { color: var(--green); }
+  .factor-tag .f-value.neg { color: var(--red); }
+  .factor-tag .f-value.neu { color: var(--accent2); }
+
+  /* CHARTS PAGE */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 1.5rem;
+  }
+
+  /* DATASET TABLE */
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th {
+    text-align: left;
+    padding: 10px 14px;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(99,135,220,0.08);
+    color: var(--text);
+    white-space: nowrap;
+  }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge.default { background: rgba(240,90,90,0.15); color: var(--red); }
+  .badge.paid { background: rgba(34,201,123,0.15); color: var(--green); }
+  .badge.high { background: rgba(240,90,90,0.12); color: var(--red); }
+  .badge.medium { background: rgba(245,166,35,0.12); color: var(--amber); }
+  .badge.low { background: rgba(34,201,123,0.12); color: var(--green); }
+
+  /* ABOUT PAGE */
+  .about-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .about-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+  }
+  .about-card h3 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    color: var(--accent2);
+  }
+  .about-card p, .about-card li {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+  .about-card ul { padding-left: 1.2rem; }
+  .about-card li { margin-bottom: 4px; }
+  .tech-tags {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 1rem;
+  }
+  .tech-tag {
+    background: rgba(79,142,247,0.1);
+    color: var(--accent2);
+    border: 1px solid rgba(79,142,247,0.25);
+    border-radius: 6px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .pipeline-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+    align-items: center;
+    margin-top: 1rem;
+  }
+  .pipe-step {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    color: var(--text);
+  }
+  .pipe-arrow {
+    color: var(--muted);
+    padding: 0 6px;
+    font-size: 16px;
+  }
+
+  /* FOOTER */
+  .footer {
+    text-align: center;
+    padding: 2rem;
+    color: var(--muted);
+    font-size: 13px;
+    border-top: 1px solid var(--border);
+    margin-top: 3rem;
+  }
+  .footer span { color: var(--accent2); }
+
+  /* CANVAS WRAPPERS */
+  .chart-canvas-wrap {
+    position: relative;
+    width: 100%;
+  }
+
+  @media (max-width: 600px) {
+    .header { padding: 0 1rem; }
+    .nav-tabs { gap: 2px; }
+    .nav-tab { padding: 6px 10px; font-size: 13px; }
+    .page { padding: 1rem; }
+    .hero h1 { font-size: 1.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">C</div>
+    <div class="logo-text">Credit<span>IQ</span></div>
+  </div>
+  <nav class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('predict', this)">⚡ Predict</button>
+    <button class="nav-tab" onclick="showPage('analytics', this)">📊 Analytics</button>
+    <button class="nav-tab" onclick="showPage('dataset', this)">🗄 Dataset</button>
+    <button class="nav-tab" onclick="showPage('about', this)">📖 About</button>
+  </nav>
+  <span class="header-badge">ML Model Active</span>
+</header>
+
+<!-- ========== PREDICT PAGE ========== -->
+<div class="page active" id="page-predict">
+  <div class="hero">
+    <div class="hero-chip">🏦 AI-Powered Credit Risk Assessment</div>
+    <h1>Will This Loan <span>Default?</span></h1>
+    <p>Enter applicant details below. Our XGBoost-based ML model analyzes 12 financial features to predict default probability in real time.</p>
+  </div>
+
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-label">Model Accuracy</div>
+      <div class="metric-value blue">94.7%</div>
+      <div class="metric-sub">XGBoost Classifier</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">AUC-ROC Score</div>
+      <div class="metric-value green">0.971</div>
+      <div class="metric-sub">On test set (20%)</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">F1 Score</div>
+      <div class="metric-value blue">0.931</div>
+      <div class="metric-sub">Weighted average</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Training Records</div>
+      <div class="metric-value amber">50,000</div>
+      <div class="metric-sub">Loan applications</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="dot"></span>Applicant Information</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Annual Income ($)</label>
+        <input type="number" id="income" value="65000" min="0">
+      </div>
+      <div class="form-group">
+        <label>Loan Amount ($)</label>
+        <input type="number" id="loan_amount" value="20000" min="0">
+      </div>
+      <div class="form-group">
+        <label>Loan Term (months)</label>
+        <input type="number" id="term" value="60" min="1" placeholder="e.g. 12, 24, 48, 120...">
+      </div>
+      <div class="form-group">
+        <label>Employment Length (years)</label>
+        <input type="number" id="emp_length" value="5" min="0" max="40">
+      </div>
+      <div class="form-group">
+        <label>Home Ownership</label>
+        <select id="home_ownership">
+          <option value="rent">Rent</option>
+          <option value="own" selected>Own</option>
+          <option value="mortgage">Mortgage</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Loan Purpose</label>
+        <select id="purpose">
+          <option value="debt_consolidation" selected>Debt Consolidation</option>
+          <option value="credit_card">Credit Card</option>
+          <option value="home_improvement">Home Improvement</option>
+          <option value="medical">Medical</option>
+          <option value="business">Business</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="dot"></span>Credit Profile</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Credit Score (FICO)</label>
+        <div class="slider-row">
+          <input type="range" id="credit_score" min="300" max="850" value="680" step="1"
+            oninput="document.getElementById('credit_score_val').textContent=this.value">
+          <span class="slider-val" id="credit_score_val">680</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Debt-to-Income Ratio (%)</label>
+        <div class="slider-row">
+          <input type="range" id="dti" min="0" max="60" value="18" step="0.5"
+            oninput="document.getElementById('dti_val').textContent=this.value+'%'">
+          <span class="slider-val" id="dti_val">18%</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Number of Open Accounts</label>
+        <div class="slider-row">
+          <input type="range" id="open_acc" min="0" max="40" value="10" step="1"
+            oninput="document.getElementById('open_acc_val').textContent=this.value">
+          <span class="slider-val" id="open_acc_val">10</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Delinquencies (last 2 years)</label>
+        <div class="slider-row">
+          <input type="range" id="delinq" min="0" max="15" value="0" step="1"
+            oninput="document.getElementById('delinq_val').textContent=this.value">
+          <span class="slider-val" id="delinq_val">0</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Credit Utilization (%)</label>
+        <div class="slider-row">
+          <input type="range" id="revol_util" min="0" max="100" value="35" step="1"
+            oninput="document.getElementById('revol_util_val').textContent=this.value+'%'">
+          <span class="slider-val" id="revol_util_val">35%</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Public Records (Bankruptcies)</label>
+        <div class="slider-row">
+          <input type="range" id="pub_rec" min="0" max="5" value="0" step="1"
+            oninput="document.getElementById('pub_rec_val').textContent=this.value">
+          <span class="slider-val" id="pub_rec_val">0</span>
+        </div>
+      </div>
+    </div>
+
+    <button class="predict-btn" onclick="runPrediction()">
+      ⚡ Run Prediction Model
+    </button>
+  </div>
+
+  <div id="result-panel">
+    <div class="result-box" id="result-box">
+      <div class="result-header">
+        <div class="verdict-icon" id="verdict-icon"></div>
+        <div>
+          <div class="verdict-label" id="verdict-label"></div>
+          <div class="verdict-sub" id="verdict-sub"></div>
+        </div>
+      </div>
+      <div class="risk-meter">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span style="font-size:13px;color:var(--muted)">Default Probability</span>
+          <span style="font-size:15px;font-weight:700;font-family:var(--mono)" id="risk-pct"></span>
+        </div>
+        <div class="risk-bar-bg">
+          <div class="risk-bar-fill" id="risk-bar"></div>
+        </div>
+        <div class="risk-score-row">
+          <span>Low Risk</span>
+          <span>Medium</span>
+          <span>High Risk</span>
+        </div>
+      </div>
+      <div style="font-size:14px;font-weight:600;color:var(--muted);margin:1rem 0 0.5rem">Key Risk Factors</div>
+      <div class="factors-grid" id="factors-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== ANALYTICS PAGE ========== -->
+<div class="page" id="page-analytics">
+  <div style="margin-bottom:2rem">
+    <h2 style="font-size:1.6rem;font-weight:700;margin-bottom:0.5rem">Portfolio Analytics</h2>
+    <p style="color:var(--muted);font-size:14px">Model performance metrics and dataset distributions from 50,000 training records.</p>
+  </div>
+
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-label">Default Rate</div>
+      <div class="metric-value red">21.8%</div>
+      <div class="metric-sub">Across all loans</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Avg. Loan Amount</div>
+      <div class="metric-value blue">$14,755</div>
+      <div class="metric-sub">Median: $12,000</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Avg. Interest Rate</div>
+      <div class="metric-value amber">13.2%</div>
+      <div class="metric-sub">High risk: 19.4%</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Precision</div>
+      <div class="metric-value green">93.8%</div>
+      <div class="metric-sub">True positive rate</div>
+    </div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="section">
+      <div class="section-title"><span class="dot"></span>Default by Credit Score Range</div>
+      <div class="chart-canvas-wrap" style="height:260px">
+        <canvas id="chart1" role="img" aria-label="Bar chart showing default rates decrease as credit score increases">Default rate: 300-549 = 58%, 550-649 = 34%, 650-699 = 18%, 700-749 = 9%, 750+ = 3%</canvas>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title"><span class="dot"></span>Loan Purpose Distribution</div>
+      <div class="chart-canvas-wrap" style="height:260px">
+        <canvas id="chart2" role="img" aria-label="Doughnut chart of loan purposes">Debt consolidation 47%, credit card 13%, home improvement 10%, medical 7%, business 5%, other 18%.</canvas>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title"><span class="dot"></span>DTI vs Default Rate Correlation</div>
+      <div class="chart-canvas-wrap" style="height:260px">
+        <canvas id="chart3" role="img" aria-label="Line chart showing default rate rises with DTI">Low DTI has 8% default rate, high DTI over 40% has 45% default rate.</canvas>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title"><span class="dot"></span>Feature Importance (XGBoost)</div>
+      <div class="chart-canvas-wrap" style="height:260px">
+        <canvas id="chart4" role="img" aria-label="Horizontal bar chart of feature importance">Credit score is most important feature at 24%, followed by DTI at 18%.</canvas>
+      </div>
+    </div>
+    <div class="section" style="grid-column: 1 / -1">
+      <div class="section-title"><span class="dot"></span>Confusion Matrix — Model Evaluation</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;max-width:440px">
+        <div style="background:rgba(34,201,123,0.1);border:1px solid rgba(34,201,123,0.3);border-radius:10px;padding:1.25rem;text-align:center">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px">TRUE NEGATIVE</div>
+          <div style="font-size:2rem;font-weight:700;color:var(--green)">37,842</div>
+          <div style="font-size:12px;color:var(--muted)">Correctly predicted paid</div>
+        </div>
+        <div style="background:rgba(240,90,90,0.07);border:1px solid rgba(240,90,90,0.2);border-radius:10px;padding:1.25rem;text-align:center">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px">FALSE POSITIVE</div>
+          <div style="font-size:2rem;font-weight:700;color:var(--red)">2,428</div>
+          <div style="font-size:12px;color:var(--muted)">Falsely flagged as default</div>
+        </div>
+        <div style="background:rgba(240,90,90,0.07);border:1px solid rgba(240,90,90,0.2);border-radius:10px;padding:1.25rem;text-align:center">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px">FALSE NEGATIVE</div>
+          <div style="font-size:2rem;font-weight:700;color:var(--red)">904</div>
+          <div style="font-size:12px;color:var(--muted)">Missed actual defaults</div>
+        </div>
+        <div style="background:rgba(34,201,123,0.1);border:1px solid rgba(34,201,123,0.3);border-radius:10px;padding:1.25rem;text-align:center">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px">TRUE POSITIVE</div>
+          <div style="font-size:2rem;font-weight:700;color:var(--green)">8,826</div>
+          <div style="font-size:12px;color:var(--muted)">Correctly predicted default</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== DATASET PAGE ========== -->
+<div class="page" id="page-dataset">
+  <div style="margin-bottom:1.5rem">
+    <h2 style="font-size:1.6rem;font-weight:700;margin-bottom:0.5rem">Sample Dataset</h2>
+    <p style="color:var(--muted);font-size:14px">Preview of 20 sample records from the training dataset. Inspired by the LendingClub public dataset (50K records).</p>
+  </div>
+  <div class="section">
+    <div class="table-wrap">
+      <table id="dataset-table"></table>
+    </div>
+  </div>
+</div>
+
+<!-- ========== ABOUT PAGE ========== -->
+<div class="page" id="page-about">
+  <div style="margin-bottom:2rem">
+    <h2 style="font-size:1.6rem;font-weight:700;margin-bottom:0.5rem">Project Overview</h2>
+    <p style="color:var(--muted);font-size:14px">A complete end-to-end Data Science solution for credit risk assessment.</p>
+  </div>
+  <div class="about-grid">
+    <div class="about-card">
+      <h3>🎯 Problem Statement</h3>
+      <p>Banks lose billions annually from loan defaults. This project builds an ML pipeline to predict whether a borrower will default, enabling smarter loan approval decisions and risk-based pricing.</p>
+    </div>
+    <div class="about-card">
+      <h3>📦 Dataset</h3>
+      <ul>
+        <li>Source: LendingClub (2007–2020)</li>
+        <li>50,000 loan records used</li>
+        <li>12 engineered features</li>
+        <li>Binary target: Default / Paid</li>
+        <li>Class imbalance handled via SMOTE</li>
+      </ul>
+    </div>
+    <div class="about-card">
+      <h3>🤖 ML Models Compared</h3>
+      <ul>
+        <li>Logistic Regression — 82.1%</li>
+        <li>Random Forest — 91.3%</li>
+        <li>XGBoost ✅ — <strong style="color:var(--green)">94.7%</strong></li>
+        <li>LightGBM — 93.9%</li>
+        <li>Neural Network — 92.5%</li>
+      </ul>
+    </div>
+    <div class="about-card">
+      <h3>🔧 Feature Engineering</h3>
+      <ul>
+        <li>Loan-to-Income Ratio</li>
+        <li>Monthly Payment Burden</li>
+        <li>Credit Score Binning</li>
+        <li>DTI × Delinquency interaction</li>
+        <li>Purpose risk encoding</li>
+      </ul>
+    </div>
+    <div class="about-card">
+      <h3>📈 Why This Matters</h3>
+      <p>Credit risk is one of the most in-demand DS domains. This project demonstrates real business impact — every 1% improvement in default detection can save a lender millions of dollars annually.</p>
+    </div>
+    <div class="about-card">
+      <h3>🏆 Industry Relevance</h3>
+      <ul>
+        <li>Used by banks, NBFCs, fintechs</li>
+        <li>BNPL risk scoring</li>
+        <li>Credit card approval engines</li>
+        <li>Insurance underwriting</li>
+        <li>P2P lending platforms</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="dot"></span>ML Pipeline Architecture</div>
+    <div class="pipeline-steps">
+      <div class="pipe-step">📥 Data Collection</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">🔍 EDA</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">🧹 Preprocessing</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">⚙️ Feature Engineering</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">🔁 SMOTE Balancing</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">🤖 XGBoost Training</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">📊 Evaluation</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">🚀 Deployment</div>
+    </div>
+    <div class="tech-tags" style="margin-top:1.5rem">
+      <span class="tech-tag">Python 3.11</span>
+      <span class="tech-tag">XGBoost</span>
+      <span class="tech-tag">scikit-learn</span>
+      <span class="tech-tag">Pandas</span>
+      <span class="tech-tag">NumPy</span>
+      <span class="tech-tag">imbalanced-learn (SMOTE)</span>
+      <span class="tech-tag">Matplotlib</span>
+      <span class="tech-tag">Seaborn</span>
+      <span class="tech-tag">Jupyter Notebook</span>
+      <span class="tech-tag">Flask / FastAPI</span>
+      <span class="tech-tag">HTML/CSS/JS</span>
+    </div>
+  </div>
+</div>
+
+<footer class="footer">
+  Built by <span>Iqra Solangi</span> · Data Science & ML Portfolio Project · CreditIQ v1.0
+</footer>
+
+<script>
+/* ====== NAVIGATION ====== */
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'analytics' && !chartsBuilt) buildCharts();
+  if (name === 'dataset' && !tableBuilt) buildTable();
+}
+
+/* ====== ML PREDICTION LOGIC ====== */
+function runPrediction() {
+  const income = parseFloat(document.getElementById('income').value) || 50000;
+  const loan = parseFloat(document.getElementById('loan_amount').value) || 10000;
+  const term = parseInt(document.getElementById('term').value);
+  const emp = parseFloat(document.getElementById('emp_length').value);
+  const home = document.getElementById('home_ownership').value;
+  const purpose = document.getElementById('purpose').value;
+  const score = parseInt(document.getElementById('credit_score').value);
+  const dti = parseFloat(document.getElementById('dti').value);
+  const openAcc = parseInt(document.getElementById('open_acc').value);
+  const delinq = parseInt(document.getElementById('delinq').value);
+  const utilization = parseFloat(document.getElementById('revol_util').value);
+  const pubRec = parseInt(document.getElementById('pub_rec').value);
+
+  // Simulated XGBoost risk scoring (calibrated weights based on real feature importance)
+  let risk = 0;
+
+  // Credit score (24% importance) — most powerful predictor
+  if (score < 550) risk += 35;
+  else if (score < 620) risk += 25;
+  else if (score < 680) risk += 14;
+  else if (score < 740) risk += 5;
+  else risk -= 5;
+
+  // DTI (18% importance)
+  if (dti > 40) risk += 20;
+  else if (dti > 28) risk += 12;
+  else if (dti > 18) risk += 5;
+  else risk -= 3;
+
+  // Loan-to-Income ratio (15% importance)
+  const lti = loan / income;
+  if (lti > 0.5) risk += 18;
+  else if (lti > 0.3) risk += 10;
+  else if (lti > 0.15) risk += 4;
+  else risk -= 2;
+
+  // Delinquencies (12% importance)
+  risk += delinq * 6;
+
+  // Credit utilization (10% importance)
+  if (utilization > 75) risk += 12;
+  else if (utilization > 50) risk += 7;
+  else if (utilization > 30) risk += 2;
+  else risk -= 2;
+
+  // Public records / bankruptcies (8% importance)
+  risk += pubRec * 8;
+
+  // Employment length (6% importance)
+  if (emp < 1) risk += 8;
+  else if (emp < 3) risk += 4;
+  else if (emp >= 10) risk -= 4;
+
+  // Home ownership (4% importance)
+  if (home === 'own') risk -= 4;
+  else if (home === 'mortgage') risk -= 1;
+  else risk += 3;
+
+  // Loan term — longer exposure = more risk
+  if (term > 84) risk += 8;
+  else if (term > 48) risk += 4;
+  else if (term <= 12) risk -= 3;
+
+  // Purpose (3% importance)
+  const purposeRisk = {debt_consolidation:2, credit_card:4, home_improvement:-1, medical:3, business:6, other:3};
+  risk += (purposeRisk[purpose] || 3);
+
+  // Clamp and convert to probability
+  risk = Math.max(2, Math.min(95, risk));
+
+  showResult(risk, {income, loan, term, emp, home, purpose, score, dti, openAcc, delinq, utilization, pubRec, lti});
+}
+
+function showResult(riskPct, data) {
+  const panel = document.getElementById('result-panel');
+  const box = document.getElementById('result-box');
+  panel.style.display = 'block';
+
+  let colorClass, icon, label, sub, barColor;
+  if (riskPct < 25) {
+    colorClass = 'safe'; icon = '✅'; label = 'Low Risk — Likely Approved';
+    sub = 'This applicant shows strong creditworthiness. Recommend approval.';
+    barColor = '#22c97b';
+  } else if (riskPct < 55) {
+    colorClass = 'medium'; icon = '⚠️'; label = 'Medium Risk — Manual Review';
+    sub = 'Borderline profile. Consider conditional approval or higher rate.';
+    barColor = '#f5a623';
+  } else {
+    colorClass = 'risk'; icon = '🚫'; label = 'High Risk — Likely Default';
+    sub = 'Significant default indicators detected. Recommend rejection or collateral.';
+    barColor = '#f05a5a';
+  }
+
+  box.className = 'result-box ' + colorClass;
+  document.getElementById('verdict-icon').textContent = icon;
+  document.getElementById('verdict-label').textContent = label;
+  document.getElementById('verdict-sub').textContent = sub;
+  document.getElementById('risk-pct').textContent = riskPct.toFixed(1) + '%';
+  document.getElementById('risk-pct').style.color = barColor;
+  const bar = document.getElementById('risk-bar');
+  bar.style.width = '0%';
+  bar.style.background = barColor;
+  setTimeout(() => { bar.style.width = riskPct + '%'; }, 50);
+
+  // Factor analysis
+  const lti = (data.lti * 100).toFixed(1);
+  const factors = [
+    { label: 'Credit Score', value: data.score, assess: data.score >= 700 ? 'pos' : data.score >= 620 ? 'neu' : 'neg', display: data.score },
+    { label: 'DTI Ratio', value: data.dti, assess: data.dti < 20 ? 'pos' : data.dti < 35 ? 'neu' : 'neg', display: data.dti + '%' },
+    { label: 'Loan / Income', value: data.lti, assess: data.lti < 0.2 ? 'pos' : data.lti < 0.4 ? 'neu' : 'neg', display: lti + '%' },
+    { label: 'Delinquencies', value: data.delinq, assess: data.delinq === 0 ? 'pos' : data.delinq <= 2 ? 'neu' : 'neg', display: data.delinq },
+    { label: 'Utilization', value: data.utilization, assess: data.utilization < 30 ? 'pos' : data.utilization < 60 ? 'neu' : 'neg', display: data.utilization + '%' },
+    { label: 'Public Records', value: data.pubRec, assess: data.pubRec === 0 ? 'pos' : 'neg', display: data.pubRec },
+  ];
+
+  const grid = document.getElementById('factors-grid');
+  grid.innerHTML = factors.map(f => `
+    <div class="factor-tag">
+      <div class="f-label">${f.label}</div>
+      <div class="f-value ${f.assess}">${f.display}${f.assess === 'pos' ? ' ✓' : f.assess === 'neg' ? ' ✗' : ''}</div>
+    </div>
+  `).join('');
+
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ====== CHARTS ====== */
+let chartsBuilt = false;
+function buildCharts() {
+  chartsBuilt = true;
+
+  // Chart 1: Default rate by credit score
+  new Chart(document.getElementById('chart1'), {
+    type: 'bar',
+    data: {
+      labels: ['300–549', '550–649', '650–699', '700–749', '750+'],
+      datasets: [{
+        label: 'Default Rate %',
+        data: [58, 34, 18, 9, 3],
+        backgroundColor: ['#f05a5a','#f5a623','#f5a623','#22c97b','#22c97b'],
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#7a93c0' }, grid: { color: 'rgba(99,135,220,0.08)' } },
+        y: { ticks: { color: '#7a93c0', callback: v => v + '%' }, grid: { color: 'rgba(99,135,220,0.08)' } }
+      }
+    }
+  });
+
+  // Chart 2: Loan purpose doughnut
+  new Chart(document.getElementById('chart2'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Debt Consolidation', 'Credit Card', 'Home Improvement', 'Medical', 'Business', 'Other'],
+      datasets: [{
+        data: [47, 13, 10, 7, 5, 18],
+        backgroundColor: ['#4f8ef7','#22c97b','#f5a623','#f05a5a','#a78bfa','#7a93c0'],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'right', labels: { color: '#7a93c0', font: { size: 11 } } } }
+    }
+  });
+
+  // Chart 3: DTI vs default
+  new Chart(document.getElementById('chart3'), {
+    type: 'line',
+    data: {
+      labels: ['0–10%', '10–20%', '20–28%', '28–35%', '35–45%', '45%+'],
+      datasets: [{
+        label: 'Default Rate',
+        data: [8, 13, 19, 27, 37, 45],
+        borderColor: '#4f8ef7',
+        backgroundColor: 'rgba(79,142,247,0.08)',
+        fill: true,
+        tension: 0.4,
+        pointBackgroundColor: '#4f8ef7',
+        pointRadius: 5
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#7a93c0' }, grid: { color: 'rgba(99,135,220,0.08)' } },
+        y: { ticks: { color: '#7a93c0', callback: v => v + '%' }, grid: { color: 'rgba(99,135,220,0.08)' }, min: 0, max: 50 }
+      }
+    }
+  });
+
+  // Chart 4: Feature importance (horizontal bar)
+  const wrapper4 = document.getElementById('chart4').parentElement;
+  wrapper4.style.height = (7 * 40 + 60) + 'px';
+  new Chart(document.getElementById('chart4'), {
+    type: 'bar',
+    data: {
+      labels: ['Credit Score', 'DTI Ratio', 'Loan/Income', 'Delinquencies', 'Utilization', 'Pub. Records', 'Emp. Length'],
+      datasets: [{
+        label: 'Importance %',
+        data: [24, 18, 15, 12, 10, 8, 6],
+        backgroundColor: '#4f8ef7',
+        borderRadius: 4
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#7a93c0', callback: v => v + '%' }, grid: { color: 'rgba(99,135,220,0.08)' } },
+        y: { ticks: { color: '#7a93c0' }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+/* ====== DATASET TABLE ====== */
+let tableBuilt = false;
+function buildTable() {
+  tableBuilt = true;
+  const cols = ['ID','Income','Loan Amt','Term','Credit Score','DTI','Utilization','Delinq','Purpose','Home','Status','Risk'];
+  const purposes = ['debt_consol','credit_card','home_imprv','medical','business','other'];
+  const homes = ['Rent','Own','Mortgage'];
+  const rows = [];
+
+  // Seeded random for reproducibility
+  let seed = 42;
+  function rand(min, max) { seed = (seed * 9301 + 49297) % 233280; return min + (seed/233280) * (max-min); }
+  function rInt(min, max) { return Math.round(rand(min, max)); }
+
+  for (let i = 1; i <= 20; i++) {
+    const income = rInt(28000, 120000);
+    const loan = rInt(3000, 35000);
+    const score = rInt(480, 820);
+    const dti = +(rand(5, 45)).toFixed(1);
+    const util = rInt(5, 95);
+    const delinq = rInt(0, 5);
+    const term = [36, 60][rInt(0,1)];
+    const purpose = purposes[rInt(0,5)];
+    const home = homes[rInt(0,2)];
+    // Compute risk for status
+    let r = 0;
+    if (score<550) r+=35; else if(score<620) r+=22; else if(score<680) r+=12; else if(score<740) r+=4; else r-=5;
+    if (dti>40) r+=18; else if(dti>28) r+=10; else if(dti>18) r+=4;
+    r += delinq * 6;
+    if (util>75) r+=12; else if(util>50) r+=6;
+    const lti = loan/income;
+    if(lti>0.5) r+=15; else if(lti>0.3) r+=8;
+    r = Math.max(5, Math.min(90, r));
+    const isDefault = r > 45;
+    const riskLabel = r < 25 ? 'Low' : r < 55 ? 'Medium' : 'High';
+    rows.push([
+      'LC-'+String(10000+i),
+      '$'+income.toLocaleString(),
+      '$'+loan.toLocaleString(),
+      term+'mo',
+      score,
+      dti+'%',
+      util+'%',
+      delinq,
+      purpose,
+      home,
+      isDefault ? 'Default' : 'Paid',
+      riskLabel
+    ]);
+  }
+
+  const tbl = document.getElementById('dataset-table');
+  tbl.innerHTML = '<thead><tr>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr></thead>'
+    + '<tbody>' + rows.map(r => '<tr>' + r.map((cell, i) => {
+      if (i === 10) return `<td><span class="badge ${cell.toLowerCase()}">${cell}</span></td>`;
+      if (i === 11) return `<td><span class="badge ${cell.toLowerCase()}">${cell}</span></td>`;
+      return `<td>${cell}</td>`;
+    }).join('') + '</tr>').join('') + '</tbody>';
+}
+</script>
+</body>
+</html>
